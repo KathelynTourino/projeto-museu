@@ -1,14 +1,5 @@
 const { body } = require('express-validator')
 
-const tiposOportunidade = [
-    'mutirão',
-    'evento',
-    'digitalização',
-    'apresentação',
-    'organização',
-    'estágio'
-]
-
 const statusOportunidade = [
     'aberta',
     'encerrada',
@@ -16,57 +7,84 @@ const statusOportunidade = [
 ]
 
 const validarOportunidade = [
-     body('titulo')
-    .exists({ checkFalsy: true })
-    .withMessage('O título da oportunidade é obrigatório')
-    .bail()
-    .trim()
-    .isLength({ min: 3, max: 100 })
-    .withMessage('O título deve ter entre 3 e 100 caracteres'),
 
-     body('descricao')
-    .exists({ checkFalsy: true })
-    .withMessage('A descrição da oportunidade é obrigatória')
-    .bail()
-    .trim()
-    .isLength({ min: 10, max: 500 })
-    .withMessage('A descrição deve ter entre 10 e 500 caracteres'),
+    body('id_responsavel')
+        .exists()
+        .withMessage('O responsável é obrigatório')
+        .bail()
+        .isInt({ min: 1 })
+        .withMessage('O ID do responsável deve ser um número inteiro positivo'),
 
-    body('tipo')
-    .exists({ checkFalsy: true })
-    .withMessage('O tipo da oportunidade é obrigatório')
-    .bail()
-    .trim()
-    .isLength({ min: 3, max: 50 })
-    .withMessage('O tipo deve ter entre 3 e 50 caracteres'),
+    body('id_tipo_oportunidade')
+        .exists()
+        .withMessage('O tipo da oportunidade é obrigatório')
+        .bail()
+        .isInt({ min: 1 })
+        .withMessage('O ID do tipo deve ser um número inteiro positivo'),
 
-    body('data')
-    .exists({ checkFalsy: true })
-    .withMessage('A data da oportunidade é obrigatória')
-    .bail()
-    .matches(/^(0[1-9]|[12]\d|3[01])\/(0[1-9]|1[0-2])$/)
-    .withMessage('A data deve estar no formato DD/MM'),
+    body('id_instituicao')
+        .optional({ nullable: true })
+        .isInt({ min: 1 })
+        .withMessage('O ID da instituição deve ser um número inteiro positivo'),
+
+    body('titulo')
+        .exists({ checkFalsy: true })
+        .withMessage('O título da oportunidade é obrigatório')
+        .bail()
+        .trim()
+        .isLength({ min: 3, max: 150 })
+        .withMessage('O título deve ter entre 3 e 150 caracteres'),
+
+    body('descricao')
+        .exists({ checkFalsy: true })
+        .withMessage('A descrição da oportunidade é obrigatória')
+        .bail()
+        .trim()
+        .isLength({ min: 10 })
+        .withMessage('A descrição deve ter pelo menos 10 caracteres'),
+
+    body('data_inicio')
+        .exists({ checkFalsy: true })
+        .withMessage('A data de início é obrigatória')
+        .bail()
+        .isISO8601({ strict: true })
+        .withMessage('A data de início deve estar no formato AAAA-MM-DD'),
+
+    body('data_fim')
+        .optional({ nullable: true })
+        .isISO8601({ strict: true })
+        .withMessage('A data de término deve estar no formato AAAA-MM-DD'),
+
+    body('hora_inicio')
+        .optional({ nullable: true })
+        .matches(/^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/)
+        .withMessage('A hora de início deve estar no formato HH:MM ou HH:MM:SS'),
+
+    body('hora_fim')
+        .optional({ nullable: true })
+        .matches(/^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/)
+        .withMessage('A hora de término deve estar no formato HH:MM ou HH:MM:SS'),
 
     body('local')
-    .exists({ checkFalsy: true })
-    .withMessage('O local da oportunidade é obrigatório')
-    .bail()
-    .trim()
-    .isLength({ min: 3, max: 150 })
-    .withMessage('O local deve ter entre 3 e 150 caracteres'),
+        .exists({ checkFalsy: true })
+        .withMessage('O local da oportunidade é obrigatório')
+        .bail()
+        .trim()
+        .isLength({ min: 3, max: 200 })
+        .withMessage('O local deve ter entre 3 e 200 caracteres'),
 
-     body('horario')
-    .exists({ checkFalsy: true })
-    .withMessage('O horário da oportunidade é obrigatório')
-    .bail()
-    .matches(/^([01]?\d|2[0-3]):[0-5]\d$/)
-    .withMessage('O horário deve estar no formato H:MM ou HH:MM'),
+    body('quantidade_vagas')
+        .exists()
+        .withMessage('A quantidade de vagas é obrigatória')
+        .bail()
+        .isInt({ min: 1 })
+        .withMessage('A quantidade de vagas deve ser um número inteiro maior que zero'),
 
     body('status')
-    .optional()
-    .isIn(['aberta', 'encerrada', 'cancelada'])
-    .withMessage('O status deve ser aberta, encerrada ou cancelada')
+        .optional()
+        .isIn(statusOportunidade)
+        .withMessage('O status deve ser aberta, encerrada ou cancelada')
 
 ]
 
- module.exports = { validarOportunidade }
+module.exports = { validarOportunidade }

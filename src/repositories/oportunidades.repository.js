@@ -1,68 +1,127 @@
-const oportunidades = require("../data/oportunidades");
 
-function listar() {
-    return oportunidades
+const { pool } = require('../config/database')
+
+const consultaOportunidade = 'SELECT * FROM OPORTUNIDADE'
+
+function montarOportunidade(linha) {
+    return {
+        id_oportunidade: linha.id_oportunidade,
+        id_responsavel: linha.id_responsavel,
+        id_instituicao: linha.id_instituicao,
+        id_tipo_oportunidade: linha.id_tipo_oportunidade,
+        titulo: linha.titulo,
+        descricao: linha.descricao,
+        data_inicio: linha.data_inicio,
+        data_fim: linha.data_fim,
+        hora_inicio: linha.hora_inicio,
+        hora_fim: linha.hora_fim,
+        local: linha.local,
+        quantidade_vagas: linha.quantidade_vagas,
+        status: linha.status
+    }
 }
 
-function buscarPorId(id) {
-    return oportunidades.find(oportunidade => oportunidade.id === Number(id)) || null
+// Listar oportunidades
+async function listar() {
+    const [linhas] = await pool.query(consultaOportunidade)
+
+    return linhas.map(montarOportunidade)
 }
 
-function criar(dadosOportunidade) {
-    const novaOportunidade = {
-        id: oportunidades.length > 0
-        ? Math.max(...oportunidades.map(oportunidade => oportunidade.id)) + 1 : 1,
+// Buscar oportunidade por ID
+async function buscarPorId(id) {
+    const [linhas] = await pool.query(
+        `${consultaOportunidade} WHERE id_oportunidade = ?`,
+        [id]
+    )
+
+    if (linhas.length === 0) {
+        return null
+    }
+
+    return montarOportunidade(linhas[0])
+}
+
+// Criar oportunidade
+async function criar(dadosOportunidade) {
+    const oportunidade = {
+        id_responsavel: dadosOportunidade.id_responsavel,
+        id_instituicao: dadosOportunidade.id_instituicao || null,
+        id_tipo_oportunidade: dadosOportunidade.id_tipo_oportunidade,
         titulo: dadosOportunidade.titulo,
         descricao: dadosOportunidade.descricao,
-        tipo: dadosOportunidade.tipo,
-        data: dadosOportunidade.data,
+        data_inicio: dadosOportunidade.data_inicio,
+        data_fim: dadosOportunidade.data_fim || null,
+        hora_inicio: dadosOportunidade.hora_inicio || null,
+        hora_fim: dadosOportunidade.hora_fim || null,
         local: dadosOportunidade.local,
-        horario: dadosOportunidade.horario,
+        quantidade_vagas: dadosOportunidade.quantidade_vagas,
         status: dadosOportunidade.status || 'aberta'
     }
 
-    oportunidades.push(novaOportunidade)
+    const sql = 'INSERT INTO OPORTUNIDADE SET ?'
 
-    return novaOportunidade
+    const [resultado] = await pool.query(sql, [oportunidade])
+
+    return buscarPorId(resultado.insertId)
 }
 
-function atualizar(id, dadosOportunidade) {
-    const indice = oportunidades.findIndex(
-        oportunidade => oportunidade.id === Number(id)
-    )
+// Atualizar oportunidade
+async function atualizar(id, dadosOportunidade) {
+    const sql = `UPDATE OPORTUNIDADE SET
+        id_responsavel = ?,
+        id_instituicao = ?,
+        id_tipo_oportunidade = ?,
+        titulo = ?,
+        descricao = ?,
+        data_inicio = ?,
+        data_fim = ?,
+        hora_inicio = ?,
+        hora_fim = ?,
+        local = ?,
+        quantidade_vagas = ?,
+        status = ?
+        WHERE id_oportunidade = ?`
 
-    if (indice === -1) {
+    const valores = [
+        dadosOportunidade.id_responsavel,
+        dadosOportunidade.id_instituicao || null,
+        dadosOportunidade.id_tipo_oportunidade,
+        dadosOportunidade.titulo,
+        dadosOportunidade.descricao,
+        dadosOportunidade.data_inicio,
+        dadosOportunidade.data_fim || null,
+        dadosOportunidade.hora_inicio || null,
+        dadosOportunidade.hora_fim || null,
+        dadosOportunidade.local,
+        dadosOportunidade.quantidade_vagas,
+        dadosOportunidade.status,
+        id
+    ]
+
+    const [resultado] = await pool.query(sql, valores)
+
+    if (resultado.affectedRows === 0) {
         return null
     }
 
-    oportunidades[indice] = {
-        id: Number(id),
-        titulo: dadosOportunidade.titulo,
-        descricao: dadosOportunidade.descricao,
-        tipo: dadosOportunidade.tipo,
-        data: dadosOportunidade.data,
-        local: dadosOportunidade.local,
-        horario: dadosOportunidade.horario,
-        status: dadosOportunidade.status
-    }
-
-    return oportunidades[indice]
+    return buscarPorId(id)
 }
 
-function excluir(id) {
-    const indice = oportunidades.findIndex(
-        oportunidade => oportunidade.id === Number(id)
+// Excluir oportunidade
+async function excluir(id) {
+    const [resultado] = await pool.query(
+        'DELETE FROM OPORTUNIDADE WHERE id_oportunidade = ?',
+        [id]
     )
 
-    if (indice === -1) {
-        return null
-    }
-
-    const oportunidadeExcluida = oportunidades[indice]
-
-    oportunidades.splice(indice, 1)
-
-    return oportunidadeExcluida
+    return resultado.affectedRows > 0
 }
 
-module.exports = { listar, buscarPorId, criar, atualizar, excluir}
+module.exports = {
+    listar,
+    buscarPorId,
+    criar,
+    atualizar,
+    excluir
+}
