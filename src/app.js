@@ -14,11 +14,13 @@ const oportunidadesRoutes = require("./routes/oportunidades.routes")
 const voluntariosRoutes = require("./routes/voluntarios.routes")
 const usuariosRoutes = require("./routes/usuarios.routes")
 const candidaturasRoutes = require("./routes/candidaturas.routes")
+const habilidadesRoutes = require('./routes/habilidades.routes')
 
 app.use("/api/oportunidades", oportunidadesRoutes)
 app.use("/api/voluntarios", voluntariosRoutes)
 app.use("/api/usuarios", usuariosRoutes)
 app.use("/api/candidaturas", candidaturasRoutes)
+app.use('/api/habilidades', habilidadesRoutes)
 
 app.use((req, res) => {
     res.status(404).json({
