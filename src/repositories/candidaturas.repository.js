@@ -38,7 +38,9 @@ function criar({ id_voluntario, id_oportunidade } = {}) {
     if (!Number.isInteger(id_voluntario) || !Number.isInteger(id_oportunidade)) {
         throw erro(400, 'id_voluntario e id_oportunidade são obrigatórios')
     }
-    if (!voluntarios.some(v => v.id === id_voluntario)) {
+
+    const voluntario = voluntarios.find(v => v.id === id_voluntario)
+    if (!voluntario) {
         throw erro(404, 'Voluntário não encontrado')
     }
     if (!oportunidades.some(o => o.id === id_oportunidade)) {
@@ -54,7 +56,13 @@ function criar({ id_voluntario, id_oportunidade } = {}) {
         id_voluntario,
         id_oportunidade,
         data_candidatura: new Date().toISOString().slice(0, 10),
-        status: 'PENDENTE'
+        status: 'PENDENTE',
+        nome: voluntario.nome,
+        email: voluntario.email,
+        telefone: voluntario.telefone,
+        area: voluntario.area,
+        disponibilidade: voluntario.disponibilidade,
+        ativo: voluntario.ativo ?? true
     }
     candidaturas.push(nova)
     return detalhar(nova)
