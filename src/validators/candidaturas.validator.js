@@ -1,17 +1,23 @@
-const express = require('express')
-const router = express.Router()
+const { body } = require('express-validator')
 
-const controller = require('../controllers/candidaturas.controller')
-const {
+const STATUS_VALIDOS = ['PENDENTE', 'APROVADA', 'RECUSADA', 'CANCELADA']
+
+const validarCriarCandidatura = [
+    body('id_voluntario')
+        .isInt({ min: 1 })
+        .withMessage('id_voluntario deve ser um número inteiro positivo'),
+    body('id_oportunidade')
+        .isInt({ min: 1 })
+        .withMessage('id_oportunidade deve ser um número inteiro positivo')
+]
+
+const validarAtualizarCandidatura = [
+    body('status')
+        .isIn(STATUS_VALIDOS)
+        .withMessage(`status deve ser um de: ${STATUS_VALIDOS.join(', ')}`)
+]
+
+module.exports = {
     validarCriarCandidatura,
     validarAtualizarCandidatura
-} = require('../validators/candidaturas.validator')
-const validarResultado = require('../middleware/validarResultado')
-
-router.get('/', controller.listar)
-router.get('/:id', controller.buscarPorId)
-router.post('/', validarCriarCandidatura, validarResultado, controller.criar)
-router.put('/:id', validarAtualizarCandidatura, validarResultado, controller.atualizar)
-router.delete('/:id', controller.excluir)
-
-module.exports = router
+}
