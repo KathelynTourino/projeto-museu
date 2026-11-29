@@ -17,34 +17,27 @@ const validarVoluntario = [
         .isEmail()
         .withMessage('O e-mail deve ser válido'),
 
+    body('cpf')
+        .optional({ checkFalsy: true })
+        .trim()
+        .isLength({ min: 11, max: 14 })
+        .withMessage('O CPF deve ter entre 11 e 14 caracteres'),
+
     body('telefone')
-        .exists({ checkFalsy: true })
-        .withMessage('O telefone é obrigatório')
-        .bail()
+        .optional({ checkFalsy: true })
         .trim()
         .isLength({ min: 10, max: 15 })
         .withMessage('O telefone deve ter entre 10 e 15 caracteres'),
 
-    body('area')
-        .exists({ checkFalsy: true })
-        .withMessage('A área é obrigatória')
-        .bail()
-        .trim()
-        .isLength({ min: 3, max: 100 })
-        .withMessage('A área deve ter entre 3 e 100 caracteres'),
+    body('experiencia')
+        .optional({ nullable: true })
+        .trim(),
 
-    body('disponibilidade')
-        .exists({ checkFalsy: true })
-        .withMessage('A disponibilidade é obrigatória')
-        .bail()
+    body('formacao')
+        .optional({ nullable: true })
         .trim()
-        .isLength({ min: 3, max: 100 })
-        .withMessage('A disponibilidade deve ter entre 3 e 100 caracteres'),
-
-    body('ativo')
-        .optional()
-        .isBoolean()
-        .withMessage('O campo ativo deve ser verdadeiro ou falso')
+        .isLength({ max: 200 })
+        .withMessage('A formação deve ter no máximo 200 caracteres')
 ]
 
 module.exports = { validarVoluntario }

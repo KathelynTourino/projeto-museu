@@ -12,6 +12,6 @@ router.get('/', controller.listar)
 router.get('/:id', controller.buscarPorId)
 router.post('/', validarVoluntario, validarResultado, controller.criar)
 router.put('/:id', validarVoluntario, validarResultado, controller.atualizar)
-router.delete('/:id', controller.remover)
+router.delete('/:id', controller.excluir)
 
 module.exports = router
