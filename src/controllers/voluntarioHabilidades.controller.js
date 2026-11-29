@@ -1,11 +1,12 @@
 
 const habilidadesRepository = require('../repositories/habilidades.repository')
+const voluntarioHabilidadesRepository = require('../repositories/voluntarioHabilidades.repository')
 
 async function listar(req, res, next) {
     try {
         const id = Number(req.params.id)
 
-        const existe = await habilidadesRepository.voluntarioExiste(id)
+        const existe = await voluntarioHabilidadesRepository.voluntarioExiste(id)
 
         if (!existe) {
             return res.status(404).json({
@@ -13,7 +14,7 @@ async function listar(req, res, next) {
             })
         }
 
-        const habilidades = await habilidadesRepository.listarPorVoluntario(id)
+        const habilidades = await voluntarioHabilidadesRepository.listarPorVoluntario(id)
 
         return res.json({
             total: habilidades.length,
@@ -29,7 +30,7 @@ async function vincular(req, res, next) {
         const idVoluntario = Number(req.params.id)
         const idHabilidade = Number(req.body.id_habilidade)
 
-        const voluntarioExiste = await habilidadesRepository.voluntarioExiste(idVoluntario)
+        const voluntarioExiste = await voluntarioHabilidadesRepository.voluntarioExiste(idVoluntario)
 
         if (!voluntarioExiste) {
             return res.status(404).json({
@@ -45,7 +46,10 @@ async function vincular(req, res, next) {
             })
         }
 
-        await habilidadesRepository.vincular(idVoluntario, idHabilidade)
+        await voluntarioHabilidadesRepository.vincular(
+            idVoluntario,
+            idHabilidade
+        )
 
         return res.status(201).json({
             mensagem: 'Habilidade vinculada ao voluntário com sucesso'
@@ -66,7 +70,7 @@ async function desvincular(req, res, next) {
         const idVoluntario = Number(req.params.id)
         const idHabilidade = Number(req.params.idHabilidade)
 
-        const voluntarioExiste = await habilidadesRepository.voluntarioExiste(idVoluntario)
+        const voluntarioExiste = await voluntarioHabilidadesRepository.voluntarioExiste(idVoluntario)
 
         if (!voluntarioExiste) {
             return res.status(404).json({
@@ -74,7 +78,7 @@ async function desvincular(req, res, next) {
             })
         }
 
-        const desvinculada = await habilidadesRepository.desvincular(
+        const desvinculada = await voluntarioHabilidadesRepository.desvincular(
             idVoluntario,
             idHabilidade
         )
