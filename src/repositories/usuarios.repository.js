@@ -1,79 +1,201 @@
-const usuarios = require("../data/usuarios")
 
-function listar() {
+const { pool } = require('../config/database')
+
+// ---------- USUARIOS ----------
+
+async function listar() {
+    const [usuarios] = await pool.query(`
+        SELECT
+            u.id_usuario,
+            u.nome,
+            u.cpf,
+            u.email,
+            u.telefone,
+            u.data_cadastro
+        FROM USUARIO u
+        ORDER BY u.nome
+    `)
+
     return usuarios
 }
 
-// O identificador do usuário é o CPF, guardado como texto
-function buscarPorCpf(cpf) {
-    return usuarios.find(
-        usuario => usuario.cpf === String(cpf)
-    ) || null
-}
-
-function buscarPorEmail(email) {
-    return usuarios.find(
-        usuario => usuario.email === String(email)
-    ) || null
-}
-
-function criar(dadosUsuario) {
-    const novoUsuario = {
-        cpf: dadosUsuario.cpf,
-        nome: dadosUsuario.nome,
-        email: dadosUsuario.email,
-        senha: dadosUsuario.senha,
-        telefone: dadosUsuario.telefone,
-        tipo_usuario: dadosUsuario.tipo_usuario
-    }
-
-    usuarios.push(novoUsuario)
-
-    return novoUsuario
-}
-
-function atualizar(cpf, dadosUsuario) {
-    const indice = usuarios.findIndex(
-        usuario => usuario.cpf === String(cpf)
+async function buscarPorId(id) {
+    const [usuarios] = await pool.query(
+        `SELECT
+            id_usuario,
+            nome,
+            cpf,
+            email,
+            telefone,
+            data_cadastro
+        FROM USUARIO
+        WHERE id_usuario = ?`,
+        [id]
     )
 
-    if (indice === -1) {
+    return usuarios[0] || null
+}
+
+async function buscarPorCpf(cpf) {
+    const [usuarios] = await pool.query(
+        `SELECT
+            id_usuario,
+            nome,
+            cpf,
+            email,
+            telefone,
+            data_cadastro
+        FROM USUARIO
+        WHERE cpf = ?`,
+        [String(cpf)]
+    )
+
+    return usuarios[0] || null
+}
+
+async function buscarPorEmail(email) {
+    const [usuarios] = await pool.query(
+        `SELECT
+            id_usuario,
+            nome,
+            cpf,
+            email,
+            telefone,
+            senha_hash,
+            data_cadastro
+        FROM USUARIO
+        WHERE email = ?`,
+        [String(email)]
+    )
+
+    return usuarios[0] || null
+}
+
+async function criar(dadosUsuario) {
+    const [resultado] = await pool.query(
+        `INSERT INTO USUARIO
+        (nome, cpf, email, senha_hash, telefone)
+        VALUES (?, ?, ?, ?, ?)`,
+        [
+            dadosUsuario.nome,
+            dadosUsuario.cpf || null,
+            dadosUsuario.email,
+            dadosUsuario.senha_hash,
+            dadosUsuario.telefone || null
+        ]
+    )
+
+    return buscarPorId(resultado.insertId)
+}
+
+async function atualizar(id, dadosUsuario) {
+    const [resultado] = await pool.query(
+        `UPDATE USUARIO
+        SET nome = ?,
+            cpf = ?,
+            email = ?,
+            telefone = ?
+        WHERE id_usuario = ?`,
+        [
+            dadosUsuario.nome,
+            dadosUsuario.cpf || null,
+            dadosUsuario.email,
+            dadosUsuario.telefone || null,
+            id
+        ]
+    )
+
+    if (resultado.affectedRows === 0) {
         return null
     }
 
-    usuarios[indice] = {
-        cpf: String(cpf),
-        nome: dadosUsuario.nome,
-        email: dadosUsuario.email,
-        senha: dadosUsuario.senha,
-        telefone: dadosUsuario.telefone,
-        tipo_usuario: dadosUsuario.tipo_usuario
-    }
-
-    return usuarios[indice]
+    return buscarPorId(id)
 }
 
-function excluir(cpf) {
-    const indice = usuarios.findIndex(
-        usuario => usuario.cpf === String(cpf)
-    )
+async function excluir(id) {
+    const usuario = await buscarPorId(id)
 
-    if (indice === -1) {
+    if (!usuario) {
         return null
     }
 
-    const usuarioExcluido = usuarios[indice]
+    await pool.query(
+        'DELETE FROM USUARIO WHERE id_usuario = ?',
+        [id]
+    )
 
-    usuarios.splice(indice, 1)
+    return usuario
+}
 
-    return usuarioExcluido
+// ---------- PERFIS ----------
+
+async function listarPerfis() {
+    const [perfis] = await pool.query(
+        `SELECT *
+         FROM PERFIL_USUARIO
+         ORDER BY id_perfil`
+    )
+
+    return perfis
+}
+
+async function buscarPerfilPorId(idPerfil) {
+    const [perfis] = await pool.query(
+        `SELECT *
+         FROM PERFIL_USUARIO
+         WHERE id_perfil = ?`,
+        [idPerfil]
+    )
+
+    return perfis[0] || null
+}
+
+async function listarPerfisDoUsuario(idUsuario) {
+    const [perfis] = await pool.query(
+        `SELECT p.*
+         FROM PERFIL_USUARIO p
+         INNER JOIN USUARIO_PERFIL up
+            ON p.id_perfil = up.id_perfil
+         WHERE up.id_usuario = ?
+         ORDER BY p.id_perfil`,
+        [idUsuario]
+    )
+
+    return perfis
+}
+
+async function vincularPerfil(idUsuario, idPerfil) {
+    await pool.query(
+        `INSERT INTO USUARIO_PERFIL
+        (id_usuario, id_perfil)
+        VALUES (?, ?)`,
+        [idUsuario, idPerfil]
+    )
+
+    return true
+}
+
+async function desvincularPerfil(idUsuario, idPerfil) {
+    const [resultado] = await pool.query(
+        `DELETE FROM USUARIO_PERFIL
+         WHERE id_usuario = ? AND id_perfil = ?`,
+        [idUsuario, idPerfil]
+    )
+
+    return resultado.affectedRows > 0
 }
 
 module.exports = {
     listar,
+    buscarPorId,
     buscarPorCpf,
     buscarPorEmail,
     criar,
     atualizar,
-    excluir
+    excluir,
+    listarPerfis,
+    buscarPerfilPorId,
+    listarPerfisDoUsuario,
+    vincularPerfil,
+    desvincularPerfil
 }

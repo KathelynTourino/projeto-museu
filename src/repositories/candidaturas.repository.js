@@ -1,70 +1,92 @@
-const candidaturas = require('../data/candidaturas')
-const voluntarios = require('../data/voluntarios')
 
-const STATUS_VALIDOS = ['PENDENTE', 'APROVADA', 'RECUSADA', 'CANCELADA']
+const { pool } = require('../config/database')
 
-function erro(status, mensagem) {
-    const e = new Error(mensagem)
-    e.status = status
-    return e
+// LISTAR CANDIDATURAS
+async function listar() {
+    const [candidaturas] = await pool.query(`
+        SELECT
+            id_candidatura,
+            id_voluntario,
+            id_oportunidade,
+            status,
+            data_candidatura,
+            observacao
+        FROM CANDIDATURA
+        ORDER BY data_candidatura DESC
+    `)
+
+    return candidaturas
 }
 
-function detalhar(c) {
-    return {
-        ...c,
-        voluntario: voluntarios.find(v => v.id === c.id_voluntario) || null,
+// BUSCAR CANDIDATURA POR ID
+async function buscarPorId(id) {
+    const [candidaturas] = await pool.query(
+        `SELECT
+            id_candidatura,
+            id_voluntario,
+            id_oportunidade,
+            status,
+            data_candidatura,
+            observacao
+         FROM CANDIDATURA
+         WHERE id_candidatura = ?`,
+        [id]
+    )
+
+    return candidaturas[0] || null
 }
 
-function listar(filtros = {}) {
-    let lista = candidaturas
-    if (filtros.status) lista = lista.filter(c => c.status === filtros.status)
-    if (filtros.id_voluntario) lista = lista.filter(c => c.id_voluntario === Number(filtros.id_voluntario))
-    return lista.map(detalhar)
-}
-
-function buscarPorId(id) {
-    const c = candidaturas.find(c => c.id === Number(id))
-    return c ? detalhar(c) : null
-}
-
-function criar({ id_voluntario } = {}) {
-    id_voluntario = Number(id_voluntario)
-
-    const voluntario = voluntarios.find(v => v.id === id_voluntario)
-    if (!voluntario) {
-        throw erro(404, 'Voluntário não encontrado')
-    }
-   
-
-    const nova = {
-        id: candidaturas.length ? Math.max(...candidaturas.map(c => c.id)) + 1 : 1,
+// CRIAR CANDIDATURA
+async function criar(dadosCandidatura) {
+    const {
         id_voluntario,
-        data_candidatura: new Date().toISOString().slice(0, 10),
-        status: 'PENDENTE',
-        nome: voluntario.nome,
-        email: voluntario.email,
-        telefone: voluntario.telefone,
-        area: voluntario.area,
-        disponibilidade: voluntario.disponibilidade,
-        ativo: voluntario.ativo ?? true
-    }
-    candidaturas.push(nova)
-    return detalhar(nova)
+        id_oportunidade,
+        status,
+        observacao
+    } = dadosCandidatura
+
+    const [resultado] = await pool.query(
+        `INSERT INTO CANDIDATURA
+            (id_voluntario, id_oportunidade, status, observacao)
+         VALUES (?, ?, ?, ?)`,
+        [id_voluntario, id_oportunidade, status, observacao || null]
+    )
+
+    return buscarPorId(resultado.insertId)
 }
 
-// só o status pode ser alterado
-function atualizar(id, { status } = {}) {
-    const c = candidaturas.find(c => c.id === Number(id))
-    if (!c) return null
-    if (!STATUS_VALIDOS.includes(status)) throw erro(400, 'Status inválido')
-    c.status = status
-    return detalhar(c)
+// ATUALIZAR CANDIDATURA
+async function atualizar(id, dadosCandidatura) {
+    const { status, observacao } = dadosCandidatura
+
+    await pool.query(
+        `UPDATE CANDIDATURA
+         SET status = ?, observacao = ?
+         WHERE id_candidatura = ?`,
+        [status, observacao || null, id]
+    )
+
+    return buscarPorId(id)
 }
 
-function excluir(id) {
-    const i = candidaturas.findIndex(c => c.id === Number(id))
-    if (i === -1) return null
-    return candidaturas.splice(i, 1)[0]
+// EXCLUIR CANDIDATURA
+async function excluir(id) {
+    const candidatura = await buscarPorId(id)
+
+    if (!candidatura) return null
+
+    await pool.query(
+        'DELETE FROM CANDIDATURA WHERE id_candidatura = ?',
+        [id]
+    )
+
+    return candidatura
 }
 
-module.exports = { listar, buscarPorId, criar, atualizar, excluir }
+module.exports = {
+    listar,
+    buscarPorId,
+    criar,
+    atualizar,
+    excluir
+}

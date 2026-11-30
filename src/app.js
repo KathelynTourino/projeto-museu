@@ -15,12 +15,22 @@ const voluntariosRoutes = require("./routes/voluntarios.routes")
 const usuariosRoutes = require("./routes/usuarios.routes")
 const candidaturasRoutes = require("./routes/candidaturas.routes")
 const habilidadesRoutes = require('./routes/habilidades.routes')
+const authRoutes = require('./routes/auth.routes')
+const perfisRoutes = require('./routes/perfis.routes')
+const usuarioPerfilRoutes = require('./routes/usuarioPerfil.routes')
+const disponibilidadeRoutes = require('./routes/disponibilidade.routes')
+const responsavelRoutes = require('./routes/responsavel.routes')
 
 app.use("/api/oportunidades", oportunidadesRoutes)
 app.use("/api/voluntarios", voluntariosRoutes)
 app.use("/api/usuarios", usuariosRoutes)
 app.use("/api/candidaturas", candidaturasRoutes)
 app.use('/api/habilidades', habilidadesRoutes)
+app.use('/api/auth', authRoutes)
+app.use('/api/perfis', perfisRoutes)
+app.use('/api/usuarios', usuarioPerfilRoutes)
+app.use('/api/disponibilidades', disponibilidadeRoutes)
+app.use('/api/responsaveis', responsavelRoutes)
 
 app.use((req, res) => {
     res.status(404).json({

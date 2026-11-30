@@ -1,178 +1,158 @@
-const bcrypt = require("bcrypt")
-const usuariosRepository = require("../repositories/usuarios.repository")
 
-const SALT_ROUNDS = 10
+const usuariosRepository = require('../repositories/usuarios.repository')
+const bcrypt = require('bcrypt')
 
-// Nunca devolve o hash da senha nas respostas
-function semSenha(usuario) {
-    const { senha, ...dadosPublicos } = usuario
-    return dadosPublicos
-}
+// ---------- LISTAR ----------
 
-// GET /api/usuarios
 async function listar(req, res, next) {
     try {
         const usuarios = await usuariosRepository.listar()
 
         return res.json({
             total: usuarios.length,
-            dados: usuarios.map(semSenha)
+            usuarios
         })
     } catch (erro) {
-        return next(erro)
+        next(erro)
     }
 }
 
-// GET /api/usuarios/:cpf
-async function buscarPorCpf(req, res, next) {
-    try {
-        const cpf = req.params.cpf
+// ---------- BUSCAR POR ID ----------
 
-        const usuario = await usuariosRepository.buscarPorCpf(cpf)
+async function buscarPorId(req, res, next) {
+    try {
+        const usuario = await usuariosRepository.buscarPorId(
+            req.params.id
+        )
 
         if (!usuario) {
             return res.status(404).json({
-                erro: "Usuário não encontrado"
+                erro: 'Usuário não encontrado'
             })
         }
 
-        return res.json(semSenha(usuario))
+        return res.json(usuario)
     } catch (erro) {
-        return next(erro)
+        next(erro)
     }
 }
 
-// POST /api/usuarios
+// ---------- CADASTRAR ----------
+
 async function criar(req, res, next) {
     try {
-        const dados = req.body
+        const { nome, cpf, email, senha, telefone } = req.body
 
-        const cpf = dados.cpf
+        const usuarioExistente = await usuariosRepository.buscarPorEmail(email)
 
-        // Verifica se o CPF já existe
-        const usuarioCpf =
-            await usuariosRepository.buscarPorCpf(cpf)
-
-        if (usuarioCpf) {
+        if (usuarioExistente) {
             return res.status(409).json({
-                erro: "Já existe um usuário com este CPF"
+                erro: 'Este e-mail já está cadastrado'
             })
         }
 
-        // Verifica se o e-mail já existe
-        const usuarioEmail =
-            await usuariosRepository.buscarPorEmail(dados.email)
+        if (cpf) {
+            const cpfExistente = await usuariosRepository.buscarPorCpf(cpf)
 
-        if (usuarioEmail) {
-            return res.status(409).json({
-                erro: "Já existe um usuário com este e-mail"
-            })
+            if (cpfExistente) {
+                return res.status(409).json({
+                    erro: 'Este CPF já está cadastrado'
+                })
+            }
         }
 
-        // Criptografa a senha antes de salvar
-        const senhaHash = await bcrypt.hash(
-            dados.senha,
-            SALT_ROUNDS
-        )
+        const senha_hash = await bcrypt.hash(senha, 10)
 
-        const usuario = await usuariosRepository.criar({
-            cpf: dados.cpf,
-            nome: dados.nome.trim(),
-            email: dados.email.trim().toLowerCase(),
-            senha: senhaHash,
-            telefone: dados.telefone || "",
-            tipo_usuario: dados.tipo_usuario
+        const novoUsuario = await usuariosRepository.criar({
+            nome,
+            cpf,
+            email,
+            senha_hash,
+            telefone
         })
 
         return res.status(201).json({
-            mensagem: "Usuário cadastrado com sucesso",
-            dados: semSenha(usuario)
+            mensagem: 'Usuário cadastrado com sucesso',
+            usuario: novoUsuario
         })
     } catch (erro) {
-        return next(erro)
+        next(erro)
     }
 }
 
-// PUT /api/usuarios/:cpf
+// ---------- ATUALIZAR ----------
+
 async function atualizar(req, res, next) {
     try {
-        const cpf = req.params.cpf
+        const id = req.params.id
+        const { nome, cpf, email, telefone } = req.body
 
-        const existente =
-            await usuariosRepository.buscarPorCpf(cpf)
+        const usuarioExistente = await usuariosRepository.buscarPorId(id)
 
-        if (!existente) {
+        if (!usuarioExistente) {
             return res.status(404).json({
-                erro: "Usuário não encontrado"
+                erro: 'Usuário não encontrado'
             })
         }
 
-        const dados = req.body
+        const emailExistente = await usuariosRepository.buscarPorEmail(email)
 
-        // Verifica se o novo e-mail já pertence a outro usuário
-        const usuarioEmail =
-            await usuariosRepository.buscarPorEmail(dados.email)
-
-        if (usuarioEmail && usuarioEmail.cpf !== cpf) {
+        if (emailExistente && emailExistente.id_usuario != id) {
             return res.status(409).json({
-                erro: "Já existe um usuário com este e-mail"
+                erro: 'Este e-mail já está cadastrado'
             })
         }
 
-        // Mantém a senha antiga se uma nova não for enviada
-        let senha = existente.senha
+        if (cpf) {
+            const cpfExistente = await usuariosRepository.buscarPorCpf(cpf)
 
-        if (dados.senha) {
-            senha = await bcrypt.hash(
-                dados.senha,
-                SALT_ROUNDS
-            )
+            if (cpfExistente && cpfExistente.id_usuario != id) {
+                return res.status(409).json({
+                    erro: 'Este CPF já está cadastrado'
+                })
+            }
         }
 
-        const usuario =
-            await usuariosRepository.atualizar(cpf, {
-                nome: dados.nome.trim(),
-                email: dados.email.trim().toLowerCase(),
-                senha: senha,
-                telefone: dados.telefone || "",
-                tipo_usuario: dados.tipo_usuario
-            })
+        const usuarioAtualizado = await usuariosRepository.atualizar(
+            id,
+            { nome, cpf, email, telefone }
+        )
 
         return res.json({
-            mensagem: "Usuário atualizado com sucesso",
-            dados: semSenha(usuario)
+            mensagem: 'Usuário atualizado com sucesso',
+            usuario: usuarioAtualizado
         })
     } catch (erro) {
-        return next(erro)
+        next(erro)
     }
 }
 
-// DELETE /api/usuarios/:cpf
+// ---------- EXCLUIR ----------
+
 async function excluir(req, res, next) {
     try {
-        const cpf = req.params.cpf
+        const usuarioExcluido = await usuariosRepository.excluir(
+            req.params.id
+        )
 
-        const usuario =
-            await usuariosRepository.excluir(cpf)
-
-        if (!usuario) {
+        if (!usuarioExcluido) {
             return res.status(404).json({
-                erro: "Usuário não encontrado"
+                erro: 'Usuário não encontrado'
             })
         }
 
         return res.json({
-            mensagem: "Usuário excluído com sucesso",
-            dados: semSenha(usuario)
+            mensagem: 'Usuário excluído com sucesso',
+            usuario: usuarioExcluido
         })
     } catch (erro) {
-        return next(erro)
+        next(erro)
     }
 }
 
 module.exports = {
     listar,
-    buscarPorCpf,
+    buscarPorId,
     criar,
     atualizar,
     excluir
